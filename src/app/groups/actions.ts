@@ -13,7 +13,7 @@ import {
   isTime,
   type FormState, type NavResult,
 } from "@/lib/form";
-import type { ApprovalRule, GroupMode } from "@/lib/groups";
+import type { ApprovalRule, AttendanceRule, GroupMode } from "@/lib/groups";
 
 const MODES: GroupMode[] = ["in_person", "online", "hybrid"];
 const RULES: ApprovalRule[] = ["majority", "unanimous_attendees", "owner_decides"];
@@ -29,6 +29,7 @@ type GroupFields = {
   default_game_title: string | null;
   min_attendees: number | null;
   approval_rule: ApprovalRule;
+  attendance_rule: AttendanceRule;
 };
 
 function parseGroupFields(formData: FormData, m: Messages): GroupFields | { error: string } {
@@ -52,6 +53,8 @@ function parseGroupFields(formData: FormData, m: Messages): GroupFields | { erro
     return { error: m.groupActions.invalidMin };
   }
 
+  const attendance_rule: AttendanceRule = getString(formData, "attendance_rule") === "all" ? "all" : "flexible";
+
   const timezone = getString(formData, "timezone") || "Europe/Rome";
 
   const online_link = getOptionalString(formData, "online_link");
@@ -70,6 +73,7 @@ function parseGroupFields(formData: FormData, m: Messages): GroupFields | { erro
     default_game_title: getOptionalString(formData, "default_game_title"),
     min_attendees,
     approval_rule,
+    attendance_rule,
   };
 }
 
@@ -84,6 +88,17 @@ function parseSchedule(formData: FormData, m: Messages) {
     return { error: m.groupActions.invalidFrequency };
   }
   return { anchorDate, startTime, intervalWeeks };
+}
+
+/** La regola "tutti presenti" si imposta subito dopo la creazione del gruppo. */
+async function applyAttendanceRule(
+  supabase: Awaited<ReturnType<typeof requireUser>>["supabase"],
+  groupId: string,
+  rule: AttendanceRule,
+) {
+  if (rule !== "all") return;
+  const { error } = await supabase.from("groups").update({ attendance_rule: rule }).eq("id", groupId);
+  if (error) console.error("applyAttendanceRule", error);
 }
 
 export async function createGroup(_prev: NavResult, formData: FormData): Promise<NavResult> {
@@ -115,6 +130,7 @@ export async function createGroup(_prev: NavResult, formData: FormData): Promise
       console.error("create_single_event", error);
       return { error: await dbErrorMessage(error) };
     }
+    await applyAttendanceRule(supabase, data as string, fields.attendance_rule);
     afterMutation();
     return { redirectTo: `/groups/${data}?nuovo=1` };
   }
@@ -144,6 +160,7 @@ export async function createGroup(_prev: NavResult, formData: FormData): Promise
     return { error: await dbErrorMessage(error) };
   }
 
+  await applyAttendanceRule(supabase, data as string, fields.attendance_rule);
   afterMutation();
   return { redirectTo: `/groups/${data}?nuovo=1` };
 }

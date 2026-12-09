@@ -149,6 +149,8 @@ async function GroupDetail({ params, searchParams }: PageProps<"/groups/[id]">) 
                   )}
                   <dt className="text-foreground/60">{msg.group.duration}</dt>
                   <dd>{msg.labels.duration(group.duration_minutes)}</dd>
+                  <dt className="text-foreground/60">{msg.group.organization}</dt>
+                  <dd>{msg.group.organizationValue(group.attendance_rule ?? "flexible")}</dd>
                   <dt className="text-foreground/60">{msg.group.minimum}</dt>
                   <dd>{msg.group.minimumValue(group.min_attendees)}</dd>
                   <dt className="text-foreground/60">{msg.group.proposals}</dt>
