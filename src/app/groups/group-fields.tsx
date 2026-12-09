@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Field, Input, Select, Textarea } from "@/components/ui";
 import { useI18n } from "@/i18n/client";
 import {
@@ -24,6 +25,7 @@ const TIMEZONES = [
 /** Campi del gruppo condivisi tra creazione e impostazioni. */
 export function GroupInfoFields({ group }: { group?: Partial<GroupRow> }) {
   const { m } = useI18n();
+  const [rule, setRule] = useState<"flexible" | "all">(group?.attendance_rule ?? "flexible");
   const timezone = group?.timezone ?? "Europe/Rome";
   const timezones = TIMEZONES.includes(timezone) ? TIMEZONES : [timezone, ...TIMEZONES];
 
@@ -114,7 +116,11 @@ export function GroupInfoFields({ group }: { group?: Partial<GroupRow> }) {
           </Select>
         </Field>
 
-        <Field label={m.groupForm.minAttendees} htmlFor="min_attendees">
+        <Field
+          label={m.groupForm.minAttendees}
+          htmlFor="min_attendees"
+          hint={rule === "all" ? m.groupForm.minAttendeesAllNote : undefined}
+        >
           <Input
             id="min_attendees"
             name="min_attendees"
@@ -122,11 +128,28 @@ export function GroupInfoFields({ group }: { group?: Partial<GroupRow> }) {
             inputMode="numeric"
             min={1}
             max={100}
+            disabled={rule === "all"}
             defaultValue={group?.min_attendees ?? ""}
             placeholder={m.groupForm.minAttendeesPlaceholder}
           />
         </Field>
       </div>
+
+      <Field
+        label={m.groupForm.attendanceRule}
+        htmlFor="attendance_rule"
+        hint={rule === "all" ? m.groupForm.ruleAllHint : m.groupForm.ruleFlexibleHint}
+      >
+        <Select
+          id="attendance_rule"
+          name="attendance_rule"
+          value={rule}
+          onChange={(e) => setRule(e.target.value === "all" ? "all" : "flexible")}
+        >
+          <option value="flexible">{m.groupForm.ruleFlexible}</option>
+          <option value="all">{m.groupForm.ruleAll}</option>
+        </Select>
+      </Field>
 
       <Field
         label={m.groupForm.approvalRule}
